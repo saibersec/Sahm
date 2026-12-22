@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulator Dividen & Compounding</title>
+  <!-- Font Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            surface: {
+              950: '#07090d',
+              900: '#0d1117',
+              800: '#161b22',
+              700: '#21262d',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #07090d;
+      color: #f0f6fc;
+    }
+
+    /* Kustomisasi Range Slider agar elegan di mode gelap */
+    input[type='range'] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: #21262d;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type='range']::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #f0f6fc;
+      border: 3px solid #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type='range']::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.3);
+    }
+
+    input[type='range'].slider-green::-webkit-slider-thumb {
+      border-color: #22c55e;
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
+    }
+
+    input[type='range'].slider-green::-webkit-slider-thumb:hover {
+      box-shadow: 0 0 0 5px rgba(34, 197, 94, 0.3);
+    }
+
+    input[type='range']::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #f0f6fc;
+      border: 3px solid #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+      cursor: pointer;
+    }
+
+    input[type='range'].slider-green::-moz-range-thumb {
+      border-color: #22c55e;
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
+    }
+
+    /* Custom Scrollbar untuk tabel */
+    .table-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #0d1117;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #30363d;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <!-- Wrapper Utama -->
+  <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+    <!-- Header -->
+    <header class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <div class="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+          Simulasi Investasi Saham & Dividen
+        </div>
+        <h1 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          Simulator Dividen &amp; Compounding
+        </h1>
+        <p class="mt-1 text-sm text-slate-400">
+          Bandingkan pertumbuhan portofolio saat dividen digulung kembali (<span class="text-sky-400">reinvest</span>) versus saat dividen langsung dipakai.
+        </p>
+      </div>
+
+      <!-- Mode Simulasi (Tab/Toggle) -->
+      <div
+        class="inline-flex w-full rounded-xl border border-slate-800 bg-surface-900 p-1 sm:w-auto"
+        role="tablist"
+        aria-label="Mode Simulasi"
+      >
+        <button
+          type="button"
+          data-mode="reinvest"
+          class="mode-btn flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition sm:flex-none sm:px-4 sm:text-sm"
+        >
+          Dengan Reinvest
+        </button>
+        <button
+          type="button"
+          data-mode="no-reinvest"
+          class="mode-btn flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition sm:flex-none sm:px-4 sm:text-sm"
+        >
+          Tanpa Reinvest
+        </button>
+        <button
+          type="button"
+          data-mode="compare"
+          class="mode-btn flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition sm:flex-none sm:px-4 sm:text-sm"
+        >
+          Bandingkan
+        </button>
+      </div>
+    </header>
+
+    <!-- Kartu Ringkasan (Summary Cards) -->
+    <section class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <!-- Card 1: Setoran Bulanan -->
+      <div class="rounded-2xl border border-slate-800/80 bg-surface-900/90 p-4 shadow-lg backdrop-blur sm:p-5">
+        <p class="text-xs font-medium text-slate-400 sm:text-sm">Setoran Bulanan</p>
+        <p id="cardMonthly" class="mt-1.5 text-xl font-bold tracking-tight text-white sm:text-2xl">
+          Rp1,0 Jt
+        </p>
+        <p id="cardTotalDeposit" class="mt-1 text-xs text-slate-500">
+          Total disetor: Rp240,0 Jt
+        </p>
+      </div>
+
+      <!-- Card 2: Estimasi Dividen / Bulan -->
+      <div class="rounded-2xl border border-slate-800/80 bg-surface-900/90 p-4 shadow-lg backdrop-blur sm:p-5">
+        <p class="text-xs font-medium text-slate-400 sm:text-sm">Estimasi Dividen / Bulan</p>
+        <p id="cardDividendMonthly" class="mt-1.5 text-xl font-bold tracking-tight text-sky-400 sm:text-2xl">
+          Rp0
+        </p>
+        <p id="cardDividendNote" class="mt-1 text-xs text-slate-500">
+          Pada akhir tahun ke-20
+        </p>
+      </div>
+
+      <!-- Card 3: Proyeksi Akhir Portofolio -->
+      <div class="rounded-2xl border border-emerald-500/25 bg-surface-900/90 p-4 shadow-lg backdrop-blur sm:p-5">
+        <p class="text-xs font-medium text-slate-400 sm:text-sm">Proyeksi Akhir</p>
+        <p id="cardFinalValue" class="mt-1.5 text-xl font-bold tracking-tight text-emerald-400 sm:text-2xl">
+          Rp0
+        </p>
+        <p id="cardModeLabel" class="mt-1 text-xs text-emerald-400/80">
+          Mode: Bandingkan Keduanya
+        </p>
+      </div>
+
+      <!-- Card 4: Status Target -->
+      <div class="rounded-2xl border border-slate-800/80 bg-surface-900/90 p-4 shadow-lg backdrop-blur sm:p-5">
+        <p class="text-xs font-medium text-slate-400 sm:text-sm">Status Target</p>
+        <p id="cardTargetStatus" class="mt-1.5 text-lg font-bold tracking-tight text-white sm:text-xl">
+          —
+        </p>
+        <p id="cardTargetDiff" class="mt-1 text-xs text-slate-400">
+          Target: Rp600,0 Jt
+        </p>
+      </div>
+    </section>
+
+    <!-- Area Grafik Interaktif -->
+    <section class="mb-6 rounded-2xl border border-slate-800/80 bg-surface-900 p-4 shadow-xl sm:p-6">
+      <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-base font-semibold text-white sm:text-lg">Nilai Portofolio</h2>
+          <p id="chartSubtitle" class="text-xs text-slate-400">
+            Proyeksi pertumbuhan selama 20 tahun dengan target Rp600,0 Jt
+          </p>
+        </div>
+        <!-- Legenda Ringkas -->
+        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-300">
+          <div id="legendReinvest" class="flex items-center gap-1.5">
+            <span class="h-2.5 w-2.5 rounded-sm bg-sky-400"></span>
+            <span>Dengan Reinvest</span>
+          </div>
+          <div id="legendNoReinvest" class="flex items-center gap-1.5">
+            <span class="h-2.5 w-2.5 rounded-sm bg-indigo-400"></span>
+            <span>Tanpa Reinvest</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="h-0.5 w-4 border-t-2 border-dashed border-emerald-400"></span>
+            <span>Target</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Canvas Chart.js (Responsif) -->
+      <div class="relative h-[280px] w-full sm:h-[360px]">
+        <canvas id="portfolioChart"></canvas>
+      </div>
+
+      <!-- Banner Info Selisih Compounding (muncul di mode Bandingkan) -->
+      <div
+        id="compareBanner"
+        class="mt-4 hidden flex-col gap-1 rounded-xl border border-sky-500/20 bg-sky-500/10 px-4 py-3 text-xs text-sky-200 sm:flex-row sm:items-center sm:justify-between sm:text-sm"
+      >
+        <span>
+          Keunggulan efek <strong class="font-semibold text-sky-300">reinvest dividen</strong> pada akhir periode:
+        </span>
+        <span id="compareDiffValue" class="font-bold text-emerald-400">+Rp0</span>
+      </div>
+    </section>
+
+    <!-- Panel Slider: Sesuaikan Asumsi Investasimu -->
+    <section class="mb-6 rounded-2xl border border-slate-800/80 bg-surface-900 p-4 shadow-xl sm:p-6">
+      <div class="mb-5 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-semibold text-white sm:text-lg">
+            Sesuaikan asumsi investasimu
+          </h2>
+          <p class="text-xs text-slate-400">
+            Geser slider untuk langsung memperbarui grafik dan estimasi dividen.
+          </p>
+        </div>
+        <button
+          type="button"
+          id="btnReset"
+          class="rounded-lg border border-slate-700 bg-surface-800 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-500 hover:text-white"
+        >
+          Reset Default
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-2">
+        <!-- Slider 1: Modal Awal -->
+        <div>
+          <div class="mb-2 flex items-center justify-between gap-2">
+            <label for="inputInitial" class="text-sm font-medium text-slate-300">
+              Modal awal
+            </label>
+            <span
+              id="valInitial"
+              class="rounded-lg border border-slate-700/80 bg-surface-800 px-2.5 py-1 text-xs font-semibold text-white"
+            >
+              Rp0
+            </span>
+          </div>
+          <input
+            type="range"
+            id="inputInitial"
+            min="0"
+            max="500000000"
+            step="5000000"
+            value="0"
+          />
+          <div class="mt-1 flex justify-between text-[11px] text-slate-500">
+            <span>Rp0</span>
+            <span>Rp500 Jt</span>
+          </div>
+        </div>
+
+        <!-- Slider 2: Setoran per Bulan -->
+        <div>
+          <div class="mb-2 flex items-center justify-between gap-2">
+            <label for="inputMonthly" class="text-sm font-medium text-slate-300">
+              Setoran per bulan
+            </label>
+            <span
+              id="valMonthly"
+              class="rounded-lg border border-slate-700/80 bg-surface-800 px-2.5 py-1 text-xs font-semibold text-white"
+            >
+              Rp1,0 Jt
+            </span>
+          </div>
+          <input
+            type="range"
+            id="inputMonthly"
+            min="0"
+            max="10000000"
+            step="250000"
+            value="1000000"
+          />
+          <div class="mt-1 flex justify-between text-[11px] text-slate-500">
+            <span>Rp0</span>
+            <span>Rp10 Jt</span>
+          </div>
+        </div>
+
+        <!-- Slider 3: Target Portofolio -->
+        <div>
+          <div class="mb-2 flex items-center justify-between gap-2">
+            <label for="inputTarget" class="text-sm font-medium text-slate-300">
+              Target Portofolio
+            </label>
+            <span
+              id="valTarget"
+              class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-400"
+            >
+              Rp600,0 Jt
+            </span>
+          </div>
+          <input
+            type="range"
+            id="inputTarget"
+            class="slider-green"
+            min="100000000"
+            max="5000000000"
+            step="50000000"
+            value="600000000"
+          />
+          <div class="mt-1 flex justify-between text-[11px] text-slate-500">
+            <span>Rp100 Jt</span>
+            <span>Rp5 M</span>
+          </div>
+        </div>
+
+        <!-- Slider 4: Durasi Investasi -->
+        <div>
+          <div class="mb-2 flex items-center justify-between gap-2">
+            <label for="inputYears" class="text-sm font-medium text-slate-300">
+              Durasi investasi
+            </label>
+            <span
+              id="valYears"
+              class="rounded-lg border border-slate-700/80 bg-surface-800 px-2.5 py-1 text-xs font-semibold text-white"
+            >
+              20 tahun
+            </span>
+          </div>
+          <input
+            type="range"
+            id="inputYears"
+            min="5"
+            max="45"
+            step="1"
+            value="20"
+          />
+          <div class="mt-1 flex justify-between text-[11px] text-slate-500">
+            <span>5 thn</span>
+            <span>45 thn</span>
+          </div>
+        </div>
+
+        <!-- Slider 5: Capital Gain per Tahun -->
+        <div>
+          <div class="mb-2 flex items-center justify-between gap-2">
+            <label for="inputCapGain" class="text-sm font-medium text-slate-300">
+              Pertumbuhan nilai saham (Capital Gain / thn)
+            </label>
+            <span
+              id="valCapGain"
+              class="rounded-lg border border-slate-700/80 bg-surface-800 px-2.5 py-1 text-xs font-semibold text-sky-400"
+            >
+              4,0%
+            </span>
+          </div>
+          <input
+            type="range"
+            id="inputCapGain"
+            min="0"
+            max="15"
+            step="0.5"
+            value="4"
+          />
+          <div class="mt-1 flex justify-between text-[11px] text-slate-500">
+            <span>0%</span>
+            <span>15%</span>
+          </div>
+        </div>
+
+        <!-- Slider 6: Dividend Yield per Tahun -->
+        <div>
+          <div class="mb-2 flex items-center justify-between gap-2">
+            <label for="inputDivYield" class="text-sm font-medium text-slate-300">
+              Dividend Yield per tahun
+            </label>
+            <span
+              id="valDivYield"
+              class="rounded-lg border border-slate-700/80 bg-surface-800 px-2.5 py-1 text-xs font-semibold text-emerald-400"
+            >
+              6,0%
+            </span>
+          </div>
+          <input
+            type="range"
+            id="inputDivYield"
+            class="slider-green"
+            min="0"
+            max="15"
+            step="0.5"
+            value="6"
+          />
+          <div class="mt-1 flex justify-between text-[11px] text-slate-500">
+            <span>0%</span>
+            <span>15%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ringkasan Total Return Asumsi -->
+      <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-4 text-xs text-slate-400">
+        <span>
+          Total return (Capital Gain + Dividen) pada mode <strong class="text-sky-400">Dengan Reinvest</strong>:
+          <strong id="totalReturnLabel" class="text-white">10,0% / tahun</strong>
+        </span>
+        <span>
+          Pada mode <strong class="text-indigo-400">Tanpa Reinvest</strong>, hanya <strong id="capGainOnlyLabel" class="text-white">4,0% / tahun</strong> yang menggulung di portofolio.
+        </span>
+      </div>
+    </section>
+
+    <!-- Tabel Ringkasan Tahunan (Collapsible) -->
+    <section class="rounded-2xl border border-slate-800/80 bg-surface-900 shadow-xl">
+      <button
+        type="button"
+        id="toggleTableBtn"
+        class="flex w-full items-center justify-between px-4 py-4 text-left transition hover:bg-surface-800/60 sm:px-6"
+        aria-expanded="false"
+      >
+        <div>
+          <h2 class="text-base font-semibold text-white">Tabel Ringkasan Tahunan</h2>
+          <p class="text-xs text-slate-400">
+            Klik untuk melihat rincian pertumbuhan modal dan estimasi dividen per bulan.
+          </p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span
+            id="tableToggleLabel"
+            class="hidden rounded-md bg-surface-800 px-2.5 py-1 text-xs font-medium text-slate-300 sm:inline-block"
+          >
+            Tampilkan
+          </span>
+          <svg
+            id="tableChevron"
+            class="h-5 w-5 text-slate-400 transition-transform duration-200"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+      </button>
+
+      <!-- Isi Tabel (Hidden default) -->
+      <div id="tableWrapper" class="hidden border-t border-slate-800 px-4 pb-5 pt-4 sm:px-6">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs text-slate-400">Tampilkan data:</span>
+          <div class="inline-flex rounded-lg border border-slate-800 bg-surface-950 p-0.5 text-xs">
+            <button
+              type="button"
+              id="btnFilter5"
+              class="rounded-md bg-surface-800 px-3 py-1 font-medium text-white transition"
+            >
+              Tiap 5 Tahun
+            </button>
+            <button
+              type="button"
+              id="btnFilterAll"
+              class="rounded-md px-3 py-1 font-medium text-slate-400 transition hover:text-white"
+            >
+              Semua Tahun
+            </button>
+          </div>
+        </div>
+
+        <div class="table-scroll overflow-x-auto rounded-xl border border-slate-800">
+          <table class="w-full min-w-[600px] border-collapse text-left text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 bg-surface-800/80 text-slate-300">
+                <th class="px-4 py-3 font-semibold">Tahun</th>
+                <th class="px-4 py-3 text-right font-semibold">Total Disetor</th>
+                <th class="px-4 py-3 text-right font-semibold text-indigo-300">Tanpa Reinvest</th>
+                <th class="px-4 py-3 text-right font-semibold text-sky-300">Dengan Reinvest</th>
+                <th class="px-4 py-3 text-right font-semibold text-emerald-300">Est. Dividen / Bln</th>
+              </tr>
+            </thead>
+            <tbody id="summaryTableBody" class="divide-y divide-slate-800/70 text-slate-200">
+              <!-- Diisi otomatis oleh JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Catatan Edukasi -->
+    <footer class="mt-6 text-center text-xs text-slate-500">
+      Catatan: Simulasi ini bersifat edukatif dengan asumsi pertumbuhan majemuk bulanan konstan dan belum memperhitungkan fluktuasi harga pasar, inflasi, biaya transaksi, maupun pajak dividen.
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE & DEFAULT VALUES
+    // =========================================================================
+    const DEFAULTS = {
+      mode: 'compare', // 'reinvest' | 'no-reinvest' | 'compare'
+      initial: 0,
+      monthly: 1000000,
+      target: 600000000,
+      capGain: 4,
+      divYield: 6,
+      years: 20,
+      tableStep: 5, // 5 atau 1
+    };
+
+    const state = { ...DEFAULTS };
+    let chartInstance = null;
+
+    // =========================================================================
+    // REFERENSI ELEMEN DOM
+    // =========================================================================
+    const modeButtons = document.querySelectorAll('.mode-btn');
+    const inputInitial = document.getElementById('inputInitial');
+    const inputMonthly = document.getElementById('inputMonthly');
+    const inputTarget = document.getElementById('inputTarget');
+    const inputYears = document.getElementById('inputYears');
+    const inputCapGain = document.getElementById('inputCapGain');
+    const inputDivYield = document.getElementById('inputDivYield');
+
+    const valInitial = document.getElementById('valInitial');
+    const valMonthly = document.getElementById('valMonthly');
+    const valTarget = document.getElementById('valTarget');
+    const valYears = document.getElementById('valYears');
+    const valCapGain = document.getElementById('valCapGain');
+    const valDivYield = document.getElementById('valDivYield');
+
+    const cardMonthly = document.getElementById('cardMonthly');
+    const cardTotalDeposit = document.getElementById('cardTotalDeposit');
+    const cardDividendMonthly = document.getElementById('cardDividendMonthly');
+    const cardDividendNote = document.getElementById('cardDividendNote');
+    const cardFinalValue = document.getElementById('cardFinalValue');
+    const cardModeLabel = document.getElementById('cardModeLabel');
+    const cardTargetStatus = document.getElementById('cardTargetStatus');
+    const cardTargetDiff = document.getElementById('cardTargetDiff');
+
+    const chartSubtitle = document.getElementById('chartSubtitle');
+    const legendReinvest = document.getElementById('legendReinvest');
+    const legendNoReinvest = document.getElementById('legendNoReinvest');
+    const compareBanner = document.getElementById('compareBanner');
+    const compareDiffValue = document.getElementById('compareDiffValue');
+    const totalReturnLabel = document.getElementById('totalReturnLabel');
+    const capGainOnlyLabel = document.getElementById('capGainOnlyLabel');
+
+    const toggleTableBtn = document.getElementById('toggleTableBtn');
+    const tableWrapper = document.getElementById('tableWrapper');
+    const tableChevron = document.getElementById('tableChevron');
+    const tableToggleLabel = document.getElementById('tableToggleLabel');
+    const summaryTableBody = document.getElementById('summaryTableBody');
+    const btnFilter5 = document.getElementById('btnFilter5');
+    const btnFilterAll = document.getElementById('btnFilterAll');
+    const btnReset = document.getElementById('btnReset');
+
+    // =========================================================================
+    // FUNGSI FORMAT RUPIAH & PERSENTASE
+    // =========================================================================
+    function formatRupiahShort(value) {
+      const abs = Math.abs(value);
+      const sign = value < 0 ? '-' : '';
+      if (abs >= 1_000_000_000) {
+        const num = (abs / 1_000_000_000).toFixed(2).replace(/\.?0+$/, '').replace('.', ',');
+        return `${sign}Rp${num} M`;
+      }
+      if (abs >= 1_000_000) {
+        const num = (abs / 1_000_000).toFixed(1).replace('.', ',');
+        return `${sign}Rp${num} Jt`;
+      }
+      if (abs >= 1_000) {
+        const num = Math.round(abs / 1_000);
+        return `${sign}Rp${num} Rb`;
+      }
+      return `${sign}Rp${Math.round(abs).toLocaleString('id-ID')}`;
+    }
+
+    function formatRupiahFull(value) {
+      return 'Rp' + Math.round(value).toLocaleString('id-ID');
+    }
+
+    function formatPercent(value) {
+      return value.toFixed(1).replace('.', ',') + '%';
+    }
+
+    // =========================================================================
+    // KALKULASI PROYEKSI INVESTASI
+    // =========================================================================
+    function calculateFutureValue(initial, monthly, annualRatePercent, years) {
+      const months = years * 12;
+      const monthlyRate = annualRatePercent / 100 / 12;
+      if (monthlyRate <= 0) {
+        return initial + monthly * months;
+      }
+      const compoundFactor = Math.pow(1 + monthlyRate, months);
+      return initial * compoundFactor + monthly * ((compoundFactor - 1) / monthlyRate);
+    }
+
+    function generateProjectionData() {
+      const labels = [];
+      const deposits = [];
+      const reinvestSeries = [];
+      const noReinvestSeries = [];
+      const targetSeries = [];
+
+      const totalAnnualRate = state.capGain + state.divYield;
+      const capGainOnlyRate = state.capGain;
+
+      let yearReachedReinvest = null;
+      let yearReachedNoReinvest = null;
+
+      for (let y = 0; y <= state.years; y++) {
+        labels.push(y);
+        const totalDep = state.initial + state.monthly * 12 * y;
+        const valReinvest = calculateFutureValue(state.initial, state.monthly, totalAnnualRate, y);
+        const valNoReinvest = calculateFutureValue(state.initial, state.monthly, capGainOnlyRate, y);
+
+        deposits.push(totalDep);
+        reinvestSeries.push(valReinvest);
+        noReinvestSeries.push(valNoReinvest);
+        targetSeries.push(state.target);
+
+        if (yearReachedReinvest === null && valReinvest >= state.target) {
+          yearReachedReinvest = y;
+        }
+        if (yearReachedNoReinvest === null && valNoReinvest >= state.target) {
+          yearReachedNoReinvest = y;
+        }
+      }
+
+      return {
+        labels,
+        deposits,
+        reinvestSeries,
+        noReinvestSeries,
+        targetSeries,
+        yearReachedReinvest,
+        yearReachedNoReinvest,
+      };
+    }
+
+    // =========================================================================
+    // UPDATE TAMPILAN UI (TAB, KARTU, SLIDER, TABEL)
+    // =========================================================================
+    function updateModeButtons() {
+      modeButtons.forEach((btn) => {
+        const isActive = btn.dataset.mode === state.mode;
+        if (isActive) {
+          btn.className =
+            'mode-btn flex-1 rounded-lg bg-sky-500 px-3 py-2 text-xs font-semibold text-slate-950 shadow-sm transition sm:flex-none sm:px-4 sm:text-sm';
+        } else {
+          btn.className =
+            'mode-btn flex-1 rounded-lg px-3 py-2 text-xs font-semibold text-slate-400 transition hover:bg-surface-800 hover:text-white sm:flex-none sm:px-4 sm:text-sm';
+        }
+      });
+    }
+
+    function updateLabels() {
+      valInitial.textContent = formatRupiahShort(state.initial);
+      valMonthly.textContent = formatRupiahShort(state.monthly);
+      valTarget.textContent = formatRupiahShort(state.target);
+      valYears.textContent = `${state.years} tahun`;
+      valCapGain.textContent = formatPercent(state.capGain);
+      valDivYield.textContent = formatPercent(state.divYield);
+
+      totalReturnLabel.textContent = `${formatPercent(state.capGain + state.divYield)} / tahun`;
+      capGainOnlyLabel.textContent = `${formatPercent(state.capGain)} / tahun`;
+      chartSubtitle.textContent = `Proyeksi pertumbuhan selama ${state.years} tahun dengan target ${formatRupiahShort(state.target)}`;
+    }
+
+    function updateSummaryCards(data) {
+      const lastIndex = state.years;
+      const totalDepositEnd = data.deposits[lastIndex];
+      const finalReinvest = data.reinvestSeries[lastIndex];
+      const finalNoReinvest = data.noReinvestSeries[lastIndex];
+
+      // Tentukan nilai utama berdasarkan mode
+      let activeFinalValue = finalReinvest;
+      let activeYearReached = data.yearReachedReinvest;
+      let modeText = 'Dengan Reinvest Dividen';
+
+      if (state.mode === 'no-reinvest') {
+        activeFinalValue = finalNoReinvest;
+        activeYearReached = data.yearReachedNoReinvest;
+        modeText = 'Tanpa Reinvest Dividen';
+      } else if (state.mode === 'compare') {
+        activeFinalValue = finalReinvest;
+        activeYearReached = data.yearReachedReinvest;
+        modeText = 'Fokus: Dengan Reinvest';
+      }
+
+      const estimatedMonthlyDiv = (activeFinalValue * (state.divYield / 100)) / 12;
+
+      cardMonthly.textContent = formatRupiahShort(state.monthly);
+      cardTotalDeposit.textContent = `Total disetor: ${formatRupiahShort(totalDepositEnd)}`;
+      cardDividendMonthly.textContent = formatRupiahShort(estimatedMonthlyDiv);
+      cardDividendNote.textContent = `Pada akhir tahun ke-${state.years} (${formatPercent(state.divYield)}/thn)`;
+      cardFinalValue.textContent = formatRupiahShort(activeFinalValue);
+      cardModeLabel.textContent = modeText;
+
+      // Status Target
+      const diff = activeFinalValue - state.target;
+      if (diff >= 0 && activeYearReached !== null) {
+        cardTargetStatus.textContent = `Tercapai Thn ke-${activeYearReached}`;
+        cardTargetStatus.className = 'mt-1.5 text-lg font-bold tracking-tight text-emerald-400 sm:text-xl';
+        cardTargetDiff.textContent = `Surplus +${formatRupiahShort(diff)}`;
+      } else {
+        cardTargetStatus.textContent = `Kurang ${formatRupiahShort(Math.abs(diff))}`;
+        cardTargetStatus.className = 'mt-1.5 text-lg font-bold tracking-tight text-amber-400 sm:text-xl';
+        cardTargetDiff.textContent = `Target: ${formatRupiahShort(state.target)}`;
+      }
+
+      // Banner selisih untuk mode Bandingkan
+      if (state.mode === 'compare') {
+        const compareDiff = finalReinvest - finalNoReinvest;
+        compareBanner.classList.remove('hidden');
+        compareBanner.classList.add('flex');
+        compareDiffValue.textContent = `+${formatRupiahShort(compareDiff)} (${formatRupiahShort(finalReinvest)} vs ${formatRupiahShort(finalNoReinvest)})`;
+      } else {
+        compareBanner.classList.add('hidden');
+        compareBanner.classList.remove('flex');
+      }
+
+      // Tampilkan / sembunyikan legenda sesuai mode
+      legendReinvest.style.display = state.mode === 'no-reinvest' ? 'none' : 'flex';
+      legendNoReinvest.style.display = state.mode === 'reinvest' ? 'none' : 'flex';
+    }
+
+    function updateTable(data) {
+      summaryTableBody.innerHTML = '';
+      for (let y = 0; y <= state.years; y++) {
+        const isLast = y === state.years;
+        if (state.tableStep === 5 && y % 5 !== 0 && !isLast) continue;
+
+        const dep = data.deposits[y];
+        const noReinv = data.noReinvestSeries[y];
+        const reinv = data.reinvestSeries[y];
+        const activeVal = state.mode === 'no-reinvest' ? noReinv : reinv;
+        const estDiv = (activeVal * (state.divYield / 100)) / 12;
+
+        const tr = document.createElement('tr');
+        tr.className = isLast
+          ? 'bg-emerald-500/10 font-semibold text-white'
+          : 'transition hover:bg-surface-800/50';
+
+        tr.innerHTML = `
+          <td class="px-4 py-2.5">${y === 0 ? 'Awal (0)' : `Tahun ${y}`}</td>
+          <td class="px-4 py-2.5 text-right tabular-nums text-slate-300">${formatRupiahShort(dep)}</td>
+          <td class="px-4 py-2.5 text-right tabular-nums text-indigo-300">${formatRupiahShort(noReinv)}</td>
+          <td class="px-4 py-2.5 text-right tabular-nums text-sky-300">${formatRupiahShort(reinv)}</td>
+          <td class="px-4 py-2.5 text-right tabular-nums text-emerald-400">${formatRupiahShort(estDiv)}</td>
+        `;
+        summaryTableBody.appendChild(tr);
+      }
+    }
+
+    // =========================================================================
+    // CHART.JS RENDERING
+    // =========================================================================
+    function updateChart(data) {
+      const ctx = document.getElementById('portfolioChart').getContext('2d');
+
+      const datasets = [];
+
+      // Kurva Dengan Reinvest
+      if (state.mode === 'reinvest' || state.mode === 'compare') {
+        const gradBlue = ctx.createLinearGradient(0, 0, 0, 340);
+        gradBlue.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
+        gradBlue.addColorStop(1, 'rgba(56, 189, 248, 0.01)');
+
+        datasets.push({
+          label: 'Dengan Reinvest',
+          data: data.reinvestSeries,
+          borderColor: '#38bdf8',
+          backgroundColor: gradBlue,
+          borderWidth: 2.5,
+          fill: state.mode === 'reinvest',
+          tension: 0.25,
+          pointRadius: 0,
+          pointHoverRadius: 5,
+          pointHoverBackgroundColor: '#38bdf8',
+          pointHoverBorderColor: '#0d1117',
+          pointHoverBorderWidth: 2,
+          _deposits: data.deposits,
+        });
+      }
+
+      // Kurva Tanpa Reinvest
+      if (state.mode === 'no-reinvest' || state.mode === 'compare') {
+        const gradIndigo = ctx.createLinearGradient(0, 0, 0, 340);
+        gradIndigo.addColorStop(0, 'rgba(129, 140, 248, 0.25)');
+        gradIndigo.addColorStop(1, 'rgba(129, 140, 248, 0.01)');
+
+        datasets.push({
+          label: 'Tanpa Reinvest',
+          data: data.noReinvestSeries,
+          borderColor: '#818cf8',
+          backgroundColor: gradIndigo,
+          borderWidth: 2.5,
+          fill: state.mode === 'no-reinvest',
+          tension: 0.25,
+          pointRadius: 0,
+          pointHoverRadius: 5,
+          pointHoverBackgroundColor: '#818cf8',
+          pointHoverBorderColor: '#0d1117',
+          pointHoverBorderWidth: 2,
+          _deposits: data.deposits,
+        });
+      }
+
+      // Garis Target Portofolio (Hijau putus-putus)
+      datasets.push({
+        label: 'Target Portofolio',
+        data: data.targetSeries,
+        borderColor: '#22c55e',
+        borderWidth: 2,
+        borderDash: [6, 6],
+        fill: false,
+        pointRadius: 0,
+        pointHoverRadius: 0,
+      });
+
+      if (chartInstance) {
+        chartInstance.data.labels = data.labels;
+        chartInstance.data.datasets = datasets;
+        chartInstance.update('none');
+        return;
+      }
+
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: data.labels,
+          datasets,
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false,
+          },
+          plugins: {
+            legend: {
+              display: false,
+            },
+            tooltip: {
+              backgroundColor: 'rgba(13, 17, 23, 0.96)',
+              titleColor: '#f0f6fc',
+              bodyColor: '#cbd5e1',
+              borderColor: '#30363d',
+              borderWidth: 1,
+              padding: 12,
+              cornerRadius: 10,
+              displayColors: true,
+              callbacks: {
+                title: (items) => {
+                  const year = items[0]?.label ?? '0';
+                  return `Tahun ke-${year}`;
+                },
+                label: (context) => {
+                  const label = context.dataset.label || '';
+                  const value = context.parsed.y;
+                  if (label === 'Target Portofolio') {
+                    return ` ${label}: ${formatRupiahShort(value)}`;
+                  }
+                  const monthlyDiv = (value * (state.divYield / 100)) / 12;
+                  return ` ${label}: ${formatRupiahFull(value)}  (Div: ${formatRupiahShort(monthlyDiv)}/bln)`;
+                },
+                afterBody: (items) => {
+                  const idx = items[0]?.dataIndex;
+                  if (idx === undefined) return '';
+                  const dep = data.deposits[idx] ?? 0;
+                  return `\n Total Modal Disetor: ${formatRupiahFull(dep)}`;
+                },
+              },
+            },
+          },
+          scales: {
+            x: {
+              title: {
+                display: true,
+                text: 'Tahun',
+                color: '#94a3b8',
+                font: { size: 12, weight: '500' },
+              },
+              grid: {
+                display: false,
+              },
+              ticks: {
+                color: '#94a3b8',
+                maxTicksLimit: 10,
+              },
+              border: {
+                color: '#30363d',
+              },
+            },
+            y: {
+              beginAtZero: true,
+              grid: {
+                color: 'rgba(148, 163, 184, 0.12)',
+              },
+              ticks: {
+                color: '#94a3b8',
+                maxTicksLimit: 7,
+                callback: (value) => formatRupiahShort(value),
+              },
+              border: {
+                display: false,
+              },
+            },
+          },
+        },
+      });
+    }
+
+    // =========================================================================
+    // RENDER UTAMA
+    // =========================================================================
+    function renderAll() {
+      updateModeButtons();
+      updateLabels();
+      const data = generateProjectionData();
+      updateSummaryCards(data);
+      updateChart(data);
+      updateTable(data);
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    modeButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.mode = btn.dataset.mode;
+        renderAll();
+      });
+    });
+
+    inputInitial.addEventListener('input', (e) => {
+      state.initial = Number(e.target.value);
+      renderAll();
+    });
+
+    inputMonthly.addEventListener('input', (e) => {
+      state.monthly = Number(e.target.value);
+      renderAll();
+    });
+
+    inputTarget.addEventListener('input', (e) => {
+      state.target = Number(e.target.value);
+      renderAll();
+    });
+
+    inputYears.addEventListener('input', (e) => {
+      state.years = Number(e.target.value);
+      renderAll();
+    });
+
+    inputCapGain.addEventListener('input', (e) => {
+      state.capGain = Number(e.target.value);
+      renderAll();
+    });
+
+    inputDivYield.addEventListener('input', (e) => {
+      state.divYield = Number(e.target.value);
+      renderAll();
+    });
+
+    btnReset.addEventListener('click', () => {
+      Object.assign(state, DEFAULTS);
+      inputInitial.value = state.initial;
+      inputMonthly.value = state.monthly;
+      inputTarget.value = state.target;
+      inputYears.value = state.years;
+      inputCapGain.value = state.capGain;
+      inputDivYield.value = state.divYield;
+      renderAll();
+    });
+
+    // Toggle Tabel Collapsible
+    toggleTableBtn.addEventListener('click', () => {
+      const isHidden = tableWrapper.classList.toggle('hidden');
+      toggleTableBtn.setAttribute('aria-expanded', String(!isHidden));
+      tableChevron.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+      tableToggleLabel.textContent = isHidden ? 'Tampilkan' : 'Sembunyikan';
+    });
+
+    // Filter Tabel (5 tahun vs semua tahun)
+    btnFilter5.addEventListener('click', () => {
+      state.tableStep = 5;
+      btnFilter5.className = 'rounded-md bg-surface-800 px-3 py-1 font-medium text-white transition';
+      btnFilterAll.className = 'rounded-md px-3 py-1 font-medium text-slate-400 transition hover:text-white';
+      renderAll();
+    });
+
+    btnFilterAll.addEventListener('click', () => {
+      state.tableStep = 1;
+      btnFilterAll.className = 'rounded-md bg-surface-800 px-3 py-1 font-medium text-white transition';
+      btnFilter5.className = 'rounded-md px-3 py-1 font-medium text-slate-400 transition hover:text-white';
+      renderAll();
+    });
+
+    // Inisialisasi saat halaman siap
+    renderAll();
+  </script>
+</body>
+</html>
